@@ -1,0 +1,14 @@
+{
+ "system": "direct_base",
+ "track": "Direct",
+ "description": "Direct (re-run, same script as proposed)",
+ "reference_only": false,
+ "n": 695,
+ "accuracy": 0.6532,
+ "macro_f1": 0.5763,
+ "ece": 0.0433,
+ "latency_ms_median": 43.7,
+ "latency_ms_mean": 44.8,
+ "latency_ms_p90": 51.5,
+ "cer": null
+}

@@ -1,0 +1,12 @@
+checkpoints
+cache/
+data/train_audio/
+data/text/
+results/preds_*.jsonl
+results/**/preds_*.jsonl
+results/voice_demo/wav/
+voice/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.zip

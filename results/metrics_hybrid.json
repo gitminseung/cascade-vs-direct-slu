@@ -1,0 +1,15 @@
+{
+ "system": "hybrid",
+ "track": "Hybrid",
+ "description": "Confidence-gated hybrid (Direct+aug+KD → Cascade-turbo)",
+ "reference_only": false,
+ "n": 695,
+ "accuracy": 0.8446,
+ "macro_f1": 0.8057,
+ "ece": 0.0548,
+ "latency_ms_median": 49.6,
+ "latency_ms_mean": 153.8,
+ "latency_ms_p90": 336.4,
+ "cer": null,
+ "direct_share": 0.5957
+}

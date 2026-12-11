@@ -78,3 +78,18 @@ def expected_calibration_error(conf, correct, n_bins=15):
 def n_encoder_frames(num_samples: int) -> int:
     """Whisper encoder emits 50 frames per second (max 1500 for 30 s)."""
     return max(1, min(1500, math.ceil(num_samples / SR * 50)))
+
+
+def stable_seed(key: str) -> int:
+    """Deterministic per-utterance seed (same noise for every system)."""
+    import hashlib
+    return int(hashlib.md5(str(key).encode()).hexdigest()[:8], 16)
+
+
+def add_white_noise(wav, snr_db, seed):
+    """Add white Gaussian noise at a given SNR (dB)."""
+    rng = np.random.default_rng(seed)
+    power = float(np.mean(wav ** 2)) + 1e-10
+    noise = rng.standard_normal(len(wav)).astype(np.float32)
+    noise *= np.sqrt(power / (10 ** (snr_db / 10)))
+    return np.clip(wav + noise, -1.0, 1.0).astype(np.float32)

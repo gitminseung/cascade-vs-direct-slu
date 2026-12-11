@@ -2,9 +2,10 @@
 
   python baseline/cascade.py --asr openai/whisper-small
   python baseline/cascade.py --asr openai/whisper-large-v3-turbo
-  python baseline/cascade.py --oracle          # gold transcript -> classifier (upper bound)
+  python baseline/cascade.py --oracle                       # gold transcript -> classifier (upper bound)
+  python baseline/cascade.py --asr ... --noise_snr 10 --out_dir results/noise   # robustness test
 
-Writes results/preds_<system>.jsonl with per-utterance probabilities and latency.
+Writes <out_dir>/preds_<system>.jsonl with per-utterance probabilities and latency.
 Latency = end-to-end wall-clock per utterance (batch size 1, fp16 on GPU),
 covering feature extraction + ASR decoding + text classification.
 """
@@ -19,8 +20,8 @@ from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
                           WhisperForConditionalGeneration, WhisperProcessor)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import (CKPT, EVAL_MANIFEST, RESULTS, SR, load_audio, load_labels,  # noqa
-                    normalize_text, read_jsonl, write_jsonl)
+from common import (CKPT, EVAL_MANIFEST, RESULTS, SR, add_white_noise, load_audio,  # noqa
+                    load_labels, normalize_text, read_jsonl, stable_seed, write_jsonl)
 
 
 def sync(device):
@@ -34,6 +35,8 @@ def main():
     ap.add_argument("--clf", default=str(CKPT / "text_clf"))
     ap.add_argument("--manifest", default=str(EVAL_MANIFEST))
     ap.add_argument("--oracle", action="store_true", help="use gold transcripts instead of ASR")
+    ap.add_argument("--noise_snr", type=float, default=None, help="add white noise at this SNR (dB)")
+    ap.add_argument("--out_dir", default=str(RESULTS))
     ap.add_argument("--name", default=None)
     ap.add_argument("--warmup", type=int, default=3)
     args = ap.parse_args()
@@ -52,6 +55,8 @@ def main():
         asr = WhisperForConditionalGeneration.from_pretrained(args.asr, torch_dtype=dtype).to(device).eval()
 
     name = args.name or ("oracle_text" if args.oracle else "cascade_" + args.asr.split("/")[-1])
+    if args.noise_snr is not None:
+        name += f"_snr{args.noise_snr:g}"
 
     @torch.no_grad()
     def run(r):
@@ -59,6 +64,8 @@ def main():
             hyp = r["utt"]
         else:
             wav = load_audio(r["audio"])
+            if args.noise_snr is not None:
+                wav = add_white_noise(wav, args.noise_snr, stable_seed(r["id"]))
             feats = proc(wav, sampling_rate=SR, return_tensors="pt").input_features.to(device, dtype)
             ids = asr.generate(feats, language="ko", task="transcribe", max_new_tokens=128)
             hyp = proc.batch_decode(ids, skip_special_tokens=True)[0].strip()
@@ -79,7 +86,7 @@ def main():
             "conf": float(probs.max()), "probs": [round(float(p), 5) for p in probs],
             "latency_ms": round(ms, 2), "ref": r["utt"], "hyp": hyp,
         })
-    path = RESULTS / f"preds_{name}.jsonl"
+    path = Path(args.out_dir) / f"preds_{name}.jsonl"
     write_jsonl(path, out)
     acc = sum(o["gold"] == o["pred"] for o in out) / len(out)
     print(f"[{name}] acc={acc:.4f} -> {path}")

@@ -7,7 +7,8 @@
  "accuracy": 0.8532,
  "macro_f1": 0.8066,
  "ece": 0.0244,
- "latency_ms_median": 245.0,
- "latency_ms_p90": 298.3,
+ "latency_ms_median": 262.0,
+ "latency_ms_mean": 268.9,
+ "latency_ms_p90": 319.3,
  "cer": 0.0528
 }

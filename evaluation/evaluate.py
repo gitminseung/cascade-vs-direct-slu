@@ -6,7 +6,7 @@ Metrics
   accuracy   (primary)  top-1 intent accuracy
   macro_f1              F1 averaged over intents present in the eval set
   ece                   expected calibration error, 15 equal-width bins on top-1 confidence
-  latency_ms            median / p90 end-to-end per-utterance latency (batch 1)
+  latency_ms            median / mean / p90 end-to-end per-utterance latency (batch 1)
   cer                   ASR character error rate (cascade systems only; spaces & punctuation removed)
 """
 import argparse
@@ -25,6 +25,11 @@ SYSTEM_INFO = {
     "cascade_whisper-small": ("Cascade", "Whisper-small → KLUE-RoBERTa", False),
     "cascade_whisper-large-v3-turbo": ("Cascade", "Whisper-large-v3-turbo → KLUE-RoBERTa", False),
     "direct_whisper-small": ("Direct", "Whisper-small encoder + attentive pooling", False),
+    "direct_base": ("Direct", "Direct (re-run, same script as proposed)", False),
+    "direct_aug": ("Proposed", "Direct + data augmentation", False),
+    "direct_kd": ("Proposed", "Direct + text-to-audio distillation", False),
+    "direct_aug_kd": ("Proposed", "Direct + augmentation + distillation", False),
+    "hybrid": ("Hybrid", "Confidence-gated hybrid (Direct+aug+KD → Cascade-turbo)", False),
 }
 
 
@@ -44,9 +49,12 @@ def score(path):
                                          zero_division=0)), 4),
         "ece": round(expected_calibration_error([r["conf"] for r in rows], correct), 4),
         "latency_ms_median": round(float(np.median(lat)), 1),
+        "latency_ms_mean": round(float(np.mean(lat)), 1),
         "latency_ms_p90": round(float(np.percentile(lat, 90)), 1),
         "cer": None,
     }
+    if "routed_to" in rows[0]:
+        m["direct_share"] = round(sum(r["routed_to"] == "direct" for r in rows) / len(rows), 4)
     if all("hyp" in r for r in rows) and not reference:
         import jiwer
         refs = [normalize_for_cer(r["ref"]) for r in rows]

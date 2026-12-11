@@ -1,0 +1,14 @@
+{
+ "system": "direct_aug_kd",
+ "track": "Proposed",
+ "description": "Direct + augmentation + distillation",
+ "reference_only": false,
+ "n": 695,
+ "accuracy": 0.7122,
+ "macro_f1": 0.6385,
+ "ece": 0.1056,
+ "latency_ms_median": 43.7,
+ "latency_ms_mean": 44.8,
+ "latency_ms_p90": 51.5,
+ "cer": null
+}
